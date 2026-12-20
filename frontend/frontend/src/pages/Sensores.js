@@ -31,77 +31,85 @@ function getAQILabel(aqi) {
 
 // Sensores cadastrados (adicione/remova conforme seu projeto)
 const SENSORES_CONFIG = [
-  { id: 1, nome: "Sensor Principal", local: "Setor A — Sala 01", mac: "AA:BB:CC:DD:EE:01" },
-  { id: 2, nome: "Sensor Norte",     local: "Setor B — Corredor", mac: "AA:BB:CC:DD:EE:02" },
-  { id: 3, nome: "Sensor Sul",       local: "Setor C — Depósito",  mac: "AA:BB:CC:DD:EE:03" },
+  { id: 1, nome: "Sensor 1", local: "Raspberry Pi Pico W", mac: "AA:BB:CC:DD:EE:01" },
+  { id: 2, nome: "Sensor 2", local: "Raspberry Pi Pico W", mac: "AA:BB:CC:DD:EE:02" },
+  { id: 3, nome: "Sensor 3", local: "ESP8266", mac: "AA:BB:CC:DD:EE:03" },
 ];
-
-// Gera uma leitura fake para sensores 2 e 3 (eles não têm backend real)
-function fakeLeitura(sensorId) {
-  const base = sensorId === 2 ? 38 : 72;
-  return {
-    aqi:       Math.max(0, base + Math.floor(Math.random() * 10 - 5)),
-    temp:      +(22 + Math.random() * 8).toFixed(1),
-    umidade:   +(50 + Math.random() * 30).toFixed(1),
-    status:    sensorId === 3 ? "offline" : "online",
-  };
-}
 
 // ── componente principal ────────────────────────────────────────────────────
 export default function Sensores() {
-  const [leituras, setLeituras]   = useState([]);   // histórico da tabela
-  const [snapshots, setSnapshots] = useState({});   // último valor por sensor
-  const [busca, setBusca]         = useState("");
-  const [page, setPage]           = useState(0);
-  const [rowsPerPage]             = useState(10);
+  const [leituras, setLeituras]     = useState([]);   // histórico da tabela
+  const [snapshots, setSnapshots]   = useState({});   // último valor por sensor
+  const [busca, setBusca]           = useState("");
+  const [page, setPage]             = useState(0);
+  const [rowsPerPage]               = useState(10);
   const [lastUpdate, setLastUpdate] = useState(null);
 
-  // ── polling ──────────────────────────────────────────────────────────────
+  // ── busca de dados do banco ──────────────────────────────────────────────
   useEffect(() => {
-    function fetchAll() {
-      const now = new Date();
+    async function fetchDadosDoBanco() {
+      try {
+        // ATENÇÃO: Substitua "/leituras" pela rota correta da sua API que retorna os dados do banco.
+        // Espera-se que a API retorne um array de objetos, ex: [{ sensor_id: 1, qualidade_ar: 45, temperatura: 24, umidade: 60, timestamp: "..." }]
+        const res = await axios.get("http://127.0.0.1:8001/leituras");
+        const dadosDB = res.data; 
 
-      // Sensor 1 — backend real
-      axios.get("http://34.127.94.4:8082")
-        .then(res => {
-          const aqi = res.data.qualidade_ar || 0;
-          const snap = { aqi, temp: res.data.temperatura || 24.5, umidade: res.data.umidade || 60, status: "online" };
-          adicionarLeitura(1, snap, now);
-        })
-        .catch(() => {
-          // servidor offline — marca offline mas ainda registra
-          const snap = { aqi: 0, temp: "--", umidade: "--", status: "offline" };
-          adicionarLeitura(1, snap, now);
+        // 1. Formatar os dados recebidos para o formato da tabela
+        const leiturasFormatadas = dadosDB.map(item => {
+          // Busca as configurações do sensor pelo ID (ou define um fallback)
+          const config = SENSORES_CONFIG.find(s => s.id === item.sensor_id) || { nome: `Sensor ${item.sensor_id}`, local: "Desconhecido" };
+          const dataHora = new Date(item.timestamp || Date.now()); // Usa o timestamp do banco ou o atual
+
+          return {
+            id: item.id || `${item.sensor_id}-${dataHora.getTime()}-${Math.random()}`,
+            sensorId: item.sensor_id,
+            nome: config.nome,
+            local: config.local,
+            horario: dataHora.toLocaleTimeString(),
+            data: dataHora.toLocaleDateString(),
+            aqi: item.qualidade_ar || 0,
+            temp: item.temperatura || "--",
+            umidade: item.umidade || "--",
+            status: "online" // Você pode ajustar isso se o banco salvar o status de conexão
+          };
         });
 
-      // Sensores 2 e 3 — simulados
-      [2, 3].forEach(id => {
-        const snap = fakeLeitura(id);
-        adicionarLeitura(id, snap, now);
-      });
+        // Ordena para que os mais recentes apareçam primeiro na tabela (opcional, dependendo de como a API retorna)
+        leiturasFormatadas.sort((a, b) => new Date(`${b.data} ${b.horario}`) - new Date(`${a.data} ${a.horario}`));
+        
+        setLeituras(leiturasFormatadas);
 
-      setLastUpdate(now.toLocaleTimeString());
+        // 2. Extrair o último registro de cada sensor para atualizar os Cards superiores (Snapshots)
+        const novosSnapshots = {};
+        SENSORES_CONFIG.forEach(cfg => {
+          // Pega a primeira ocorrência (a mais recente, já que ordenamos) daquele sensor
+          const ultimaLeitura = leiturasFormatadas.find(l => l.sensorId === cfg.id);
+          if (ultimaLeitura) {
+            novosSnapshots[cfg.id] = ultimaLeitura;
+          } else {
+            // Se não tem leitura no banco, marca como offline/vazio
+            novosSnapshots[cfg.id] = { aqi: 0, temp: "--", umidade: "--", status: "offline" };
+          }
+        });
+
+        setSnapshots(novosSnapshots);
+        setLastUpdate(new Date().toLocaleTimeString());
+
+      } catch (error) {
+        console.error("Erro ao buscar dados do banco de dados:", error);
+        // Opcional: Marcar sensores como offline se a API cair
+        const offlineSnapshots = {};
+        SENSORES_CONFIG.forEach(cfg => {
+           offlineSnapshots[cfg.id] = { ...snapshots[cfg.id], status: "offline" };
+        });
+        setSnapshots(offlineSnapshots);
+      }
     }
 
-    function adicionarLeitura(sensorId, snap, now) {
-      const config = SENSORES_CONFIG.find(s => s.id === sensorId);
-      const novaLeitura = {
-        id:       `${sensorId}-${Date.now()}`,
-        sensorId,
-        nome:     config.nome,
-        local:    config.local,
-        horario:  now.toLocaleTimeString(),
-        data:     now.toLocaleDateString(),
-        ...snap,
-      };
-      setLeituras(prev => [novaLeitura, ...prev].slice(0, 200)); // mantém até 200 registros
-      setSnapshots(prev => ({ ...prev, [sensorId]: novaLeitura }));
-    }
-
-    fetchAll(); // imediato
-    const interval = setInterval(fetchAll, 5000);
+    fetchDadosDoBanco(); // Chamada inicial
+    const interval = setInterval(fetchDadosDoBanco, 10000); // Atualiza a cada 10 segundos para não sobrecarregar o banco
     return () => clearInterval(interval);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── filtro de busca ───────────────────────────────────────────────────────
   const leiturasFiltradas = leituras.filter(l =>
@@ -112,7 +120,7 @@ export default function Sensores() {
 
   // ── exportar CSV ──────────────────────────────────────────────────────────
   function exportarCSV() {
-    const header = "Sensor,Local,Data,Horário,AQI,Qualidade,Temp (°C),Umidade (%),Status\n";
+    const header = "ID,Placa,Data,Horário,AQI,Qualidade,Temp (°C),Umidade (%),Status\n";
     const rows = leituras.map(l =>
       `${l.nome},${l.local},${l.data},${l.horario},${l.aqi},${getAQILabel(l.aqi)},${l.temp},${l.umidade},${l.status}`
     ).join("\n");
@@ -140,6 +148,11 @@ export default function Sensores() {
               Atualizado às {lastUpdate}
             </Typography>
           )}
+          <Tooltip title="Atualizar Manualmente">
+             <IconButton onClick={() => window.location.reload()} sx={{ color: "#00f2fe", border: "1px solid rgba(0,242,254,0.2)", borderRadius: "10px" }}>
+              <RefreshIcon fontSize="small" />
+             </IconButton>
+          </Tooltip>
           <Tooltip title="Exportar CSV">
             <IconButton onClick={exportarCSV} sx={{ color: "#00f2fe", border: "1px solid rgba(0,242,254,0.2)", borderRadius: "10px" }}>
               <DownloadIcon fontSize="small" />
@@ -187,9 +200,9 @@ export default function Sensores() {
                 <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 1.5 }}>
                   {/* AQI */}
                   <Box sx={{ textAlign: "center", p: 1.5, borderRadius: "12px", bgcolor: "rgba(0,0,0,0.2)" }}>
-                    <AirIcon sx={{ fontSize: 18, color: snap ? getAQIColor(snap.aqi) : "#475569", mb: 0.5 }} />
-                    <Typography variant="h6" sx={{ color: snap ? getAQIColor(snap.aqi) : "#475569", fontWeight: 700, lineHeight: 1 }}>
-                      {snap ? snap.aqi : "—"}
+                    <AirIcon sx={{ fontSize: 18, color: snap && snap.aqi !== undefined ? getAQIColor(snap.aqi) : "#475569", mb: 0.5 }} />
+                    <Typography variant="h6" sx={{ color: snap && snap.aqi !== undefined ? getAQIColor(snap.aqi) : "#475569", fontWeight: 700, lineHeight: 1 }}>
+                      {snap && snap.aqi !== undefined ? snap.aqi : "—"}
                     </Typography>
                     <Typography variant="caption" sx={{ color: "#475569", fontSize: "0.65rem" }}>AQI</Typography>
                   </Box>
@@ -212,7 +225,7 @@ export default function Sensores() {
                 </Box>
 
                 {/* Qualidade label */}
-                {snap && (
+                {snap && snap.aqi !== undefined && (
                   <Box sx={{ mt: 1.5, textAlign: "center" }}>
                     <Typography variant="caption" sx={{ color: getAQIColor(snap.aqi), fontWeight: 600 }}>
                       Qualidade: {getAQILabel(snap.aqi)}
@@ -263,7 +276,7 @@ export default function Sensores() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                {["Sensor", "Local", "Data", "Horário", "AQI", "Qualidade", "Temp (°C)", "Umidade (%)", "Status"].map(col => (
+                {["ID", "Placa", "Data", "Horário", "AQI", "Qualidade", "Temp (°C)", "Umidade (%)", "Status"].map(col => (
                   <TableCell key={col} sx={{
                     color: "#64748b", fontWeight: 600, fontSize: "0.75rem",
                     borderBottom: "1px solid rgba(255,255,255,0.05)",
@@ -279,7 +292,7 @@ export default function Sensores() {
               {leiturasFiltradas.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} sx={{ textAlign: "center", py: 6, color: "#334155", border: "none" }}>
-                    {leituras.length === 0 ? "Aguardando primeira leitura..." : "Nenhum resultado encontrado."}
+                    {leituras.length === 0 ? "Aguardando dados do banco..." : "Nenhum resultado encontrado."}
                   </TableCell>
                 </TableRow>
               ) : (

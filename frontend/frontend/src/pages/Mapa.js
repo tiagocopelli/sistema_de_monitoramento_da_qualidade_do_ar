@@ -47,9 +47,9 @@ function getAQILabel(aqi) {
 }
 
 const SENSORES_CONFIG = [
-  { id: 1, nome: "Sensor Principal", local: "Setor A — Sala 01",  lat: -23.5505, lng: -46.6333, aqi: 0,  status: "online" },
-  { id: 2, nome: "Sensor Norte",     local: "Setor B — Corredor", lat: -23.5350, lng: -46.6290, aqi: 42, status: "online" },
-  { id: 3, nome: "Sensor Sul",       local: "Setor C — Depósito", lat: -23.5680, lng: -46.6400, aqi: 78, status: "offline" },
+  { id: 1, nome: "Sensor 1", local: "Raspberry Pi Pico W",  lat: -23.5436, lng: -47.4475, aqi: 0,  status: "online" },
+  { id: 2, nome: "Sensor 2",     local: "Raspberry Pi Pico W", lat: -23.5627, lng: -47.4475, aqi: 42, status: "offline" },
+  { id: 3, nome: "Sensor 3",       local: "ESP8266", lat: -23.5680, lng: -47.4475, aqi: 78, status: "offline" },
 ];
 
 function MapStyler() {
@@ -70,7 +70,7 @@ export default function Mapa() {
 
   useEffect(() => {
     function fetchSensor1() {
-      axios.get("http://34.127.94.4:8082")
+      axios.get("http://127.0.0.1:8001")
         .then(res => {
           const aqi = res.data.qualidade_ar || 0;
           setSensors(prev => prev.map(s => s.id === 1 ? { ...s, aqi, status: "online" } : s));
@@ -148,7 +148,7 @@ export default function Mapa() {
         {/* Mapa */}
         <Box sx={{ position: "relative" }}>
           <MapContainer
-            center={[-23.5505, -46.6333]}
+            center={[-23.5436, -47.4475]}
             zoom={13}
             style={{ height: "600px", width: "100%" }}
             scrollWheelZoom

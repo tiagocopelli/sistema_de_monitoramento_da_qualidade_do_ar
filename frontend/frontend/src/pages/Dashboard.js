@@ -36,9 +36,9 @@ const pulsingIcon = L.divIcon({
 });
 
 const sensorLocations = [
-  { id: 1, name: "Sensor Principal", lat: -23.5505, lng: -46.6333, aqi: 0,  status: "online" },
-  { id: 2, name: "Sensor Norte",     lat: -23.5350, lng: -46.6290, aqi: 42, status: "online" },
-  { id: 3, name: "Sensor Sul",       lat: -23.5680, lng: -46.6400, aqi: 78, status: "offline" },
+  { id: 1, name: "Sensor 1", lat: -23.5436, lng: -47.4475, aqi: 0, status: "online" }, 
+  { id: 2, name: "Sensor 2", lat: -23.5627, lng: -47.4557, aqi: 42, status: "offline" },
+  { id: 3, name: "Sensor 3", lat: -23.5680, lng: -47.4557, aqi: 78, status: "offline" },
 ];
 
 function getAQIColor(aqi) {
@@ -71,26 +71,51 @@ export default function Dashboard() {
   const [dados, setDados]             = useState([]);
   const [ultimoValor, setUltimoValor] = useState(0);
   const [sensors, setSensors]         = useState(sensorLocations);
+  const [ultimaSinc, setUltimaSinc]   = useState("--:--"); // 👈 Nova variável para o card de Sincronização
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      axios.get("http://34.127.94.4:8082")
+    function fetchDashboardData() {
+      // 👇 Alterado para apontar para a sua API local do FastAPI
+      axios.get("http://localhost:8001/leituras")
         .then(res => {
-          const valor = res.data.qualidade_ar || 0;
-          setLabels(prev => [...prev.slice(-14), new Date().toLocaleTimeString()]);
-          setDados(prev  => [...prev.slice(-14), valor]);
-          setUltimoValor(valor);
-          setSensors(prev => prev.map(s => s.id === 1 ? { ...s, aqi: valor } : s));
+          const dadosDB = res.data;
+          
+          if (dadosDB && dadosDB.length > 0) {
+            // Pega as 14 leituras mais recentes e inverte para o gráfico desenhar da esquerda (antigo) para a direita (novo)
+            const ultimos14 = dadosDB.slice(0, 14).reverse();
+            
+            setLabels(ultimos14.map(item => {
+              const dataObj = new Date(item.timestamp);
+              return `${dataObj.getHours().toString().padStart(2, '0')}:${dataObj.getMinutes().toString().padStart(2, '0')}`;
+            }));
+            
+            setDados(ultimos14.map(item => item.qualidade_ar));
+            
+            // O valor mais atual é o índice 0 da lista recebida
+            const leituraAtual = dadosDB[0];
+            setUltimoValor(leituraAtual.qualidade_ar);
+            
+            // Atualiza os dados do mapa
+            setSensors(prev => prev.map(s => s.id === 1 ? { ...s, aqi: leituraAtual.qualidade_ar, status: "online" } : s));
+            setUltimaSinc(new Date().toLocaleTimeString());
+          }
         })
-        .catch(() => console.log("Servidor offline"));
-    }, 5000);
+        .catch(err => {
+          console.error("Erro ao buscar dados do dashboard:", err);
+          // Marca o sensor 1 como offline caso a API caia
+          setSensors(prev => prev.map(s => s.id === 1 ? { ...s, status: "offline" } : s));
+        });
+    }
+
+    fetchDashboardData(); 
+    const interval = setInterval(fetchDashboardData, 5000); 
     return () => clearInterval(interval);
   }, []);
 
   const chartData = {
     labels,
     datasets: [{
-      label: "Índice de Qualidade",
+      label: "Índice de Qualidade (AQI)",
       data: dados,
       borderColor: "#00f2fe",
       backgroundColor: "rgba(0,242,254,0.1)",
@@ -127,18 +152,18 @@ export default function Dashboard() {
           <CardContent sx={{ py: 4 }}>
             <Typography variant="h6" gutterBottom>Status do Sensor</Typography>
             <Box sx={{ display: "flex", alignItems: "center", mt: 2 }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#22c55e", mr: 2, boxShadow: "0 0 10px #22c55e" }} />
-              <Typography variant="h5">Pico W Online</Typography>
+              <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: sensors[0].status === "online" ? "#22c55e" : "#ef4444", mr: 2, boxShadow: sensors[0].status === "online" ? "0 0 10px #22c55e" : "none" }} />
+              <Typography variant="h5">Pico W {sensors[0].status === "online" ? "Online" : "Offline"}</Typography>
             </Box>
-            <Typography variant="body2" sx={{ mt: 1, color: "#94a3b8" }}>Sinal: Excelente (94%)</Typography>
+            <Typography variant="body2" sx={{ mt: 1, color: "#94a3b8" }}>{sensors[0].status === "online" ? "Sinal: Excelente (94%)" : "Sem conexão"}</Typography>
           </CardContent>
         </Card>
 
         <Card sx={{ borderRadius: "24px", border: "1px solid rgba(255,255,255,0.05)" }}>
           <CardContent sx={{ py: 4 }}>
             <Typography variant="h6" gutterBottom>Sincronização</Typography>
-            <Typography variant="h5" sx={{ mt: 2 }}>{new Date().toLocaleTimeString()}</Typography>
-            <Typography variant="body2" sx={{ mt: 1, color: "#94a3b8" }}>Próxima leitura em 5s</Typography>
+            <Typography variant="h5" sx={{ mt: 2 }}>{ultimaSinc}</Typography>
+            <Typography variant="body2" sx={{ mt: 1, color: "#94a3b8" }}>A cada 5s</Typography>
           </CardContent>
         </Card>
       </Box>
@@ -153,7 +178,7 @@ export default function Dashboard() {
               plugins: { legend: { display: false } },
               scales: {
                 x: { ticks: { color: "#64748b" }, grid: { color: "rgba(255,255,255,0.05)" } },
-                y: { ticks: { color: "#64748b" }, grid: { color: "rgba(255,255,255,0.05)" } },
+                y: { ticks: { color: "#64748b" }, grid: { color: "rgba(255,255,255,0.05)" }, min: 0 },
               },
             }} />
           </Box>
@@ -175,7 +200,7 @@ export default function Dashboard() {
             />
           </Box>
           <Box sx={{ mx: 2, mb: 2, borderRadius: "16px", overflow: "hidden", border: "1px solid rgba(0,242,254,0.1)" }}>
-            <MapContainer center={[-23.5505, -46.6333]} zoom={13} style={{ height: "520px", width: "100%" }} scrollWheelZoom zoomControl>
+            <MapContainer center={[-23.5436, -47.4475]} zoom={13} style={{ height: "520px", width: "100%" }} scrollWheelZoom zoomControl>
               <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
               <MapStyler />
               {sensors.map(sensor => (

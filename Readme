@@ -1,0 +1,186 @@
+# 🌫️ Sistema de Monitoramento da Qualidade do Ar com IoT
+
+Monitoramento de qualidade do ar utilizando sensores conectados a uma Raspberry Pi Pico W, backend em FastAPI e dashboard em React com gráficos em tempo real e mapa interativo.
+
+-----------------------------------------------------------------------------------
+
+# 📌 Visão Geral
+
+O sistema coleta dados ambientais de sensores (temperatura, umidade e qualidade do ar) conectados a nodes IoT com Raspberry Pi Pico W e envia esses dados para um servidor na nuvem.
+
+O servidor armazena os dados em um banco PostgreSQL e disponibiliza uma API REST com autenticação JWT.
+
+O frontend React mostra:
+
+* 📈 Gráficos em tempo real
+* 🗺️ Mapa com sensores
+* 🌙 Dashboard Dark Mode estilo Apple/Tesla
+
+----------------------------------------------------------------------------------
+
+# 🧠 Arquitetura do Projeto
+
+Sensores → Pico W → API FastAPI → PostgreSQL → Dashboard React
+
+Tecnologias utilizadas:
+
+Backend:
+
+* FastAPI
+* SQLAlchemy
+* PostgreSQL
+* JWT Authentication
+* Python
+
+Frontend:
+
+* React
+* Axios
+* Chart.js
+* Google Maps API
+* CSS Dark Mode
+
+Hardware:
+
+* Raspberry Pi Pico W
+* Sensor DHT11
+* Sensor MQ135
+* ESP8266 nodes secundários
+
+----------------------------------------------------------------------------------
+
+# 📂 Estrutura do Projeto
+
+backend/
+
+* app/
+
+  * main.py
+  * models.py
+  * database.py
+  * auth.py
+
+frontend/
+
+* src/
+
+  * App.js
+  * App.css
+
+firmware/
+
+* pico_w_code.c
+
+----------------------------------------------------------------------------------
+
+# ⚙️ Configuração do Backend
+
+## 1️⃣ Criar ambiente virtual
+
+```
+python -m venv venv
+venv\Scripts\activate
+```
+
+## 2️⃣ Instalar dependências
+
+```
+pip install fastapi uvicorn sqlalchemy psycopg2-binary python-jose passlib[bcrypt] python-dotenv
+```
+
+## 3️⃣ Configurar .env
+
+```
+DATABASE_URL=<URL local do PostgreSQL>
+```
+
+## 4️⃣ Rodar servidor
+
+```
+uvicorn app.main:app --reload --port 8001
+```
+
+Acesse:
+
+[http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs)
+
+---
+
+# 🔐 Autenticação JWT
+
+Endpoints:
+
+POST /login
+
+* Enviar email e senha
+* Retorna access_token
+
+GET /create-user
+
+* Cria usuário de teste
+
+----------------------------------------------------------------------------------
+
+# 📊 Configuração do Frontend
+
+## 1️⃣ Criar projeto React
+
+```
+npx create-react-app frontend
+cd frontend
+```
+
+## 2️⃣ Instalar dependências
+
+```
+npm install axios chart.js react-chartjs-2 @react-google-maps/api
+```
+
+## 3️⃣ Rodar
+
+```
+npm start
+```
+
+Acesse:
+
+[http://localhost:3000](http://localhost:3000)
+
+----------------------------------------------------------------------------------
+
+# 🗺️ Mapa com Sensores
+
+O backend deve retornar:
+
+```
+[
+  {"id":1, "lat":-23.5, "lng":-47.44, "qualidade_ar":120}
+]
+```
+
+Cada sensor aparece como marcador no mapa.
+
+----------------------------------------------------------------------------------
+
+# 📡 Firmware Pico W
+
+A Pico W envia dados via TCP/HTTP para o servidor:
+
+* Temperatura
+* Umidade
+* Qualidade do ar MQ135
+
+Integração com Wi‑Fi e envio automático a cada X segundos.
+
+----------------------------------------------------------------------------------
+
+# 🚀 Funcionalidades Futuras
+
+* Heatmap da cidade inteira
+* Alertas AQI por cores
+* Histórico de dados
+* Login com Google
+* App mobile
+* Machine Learning para previsão de poluição
+
+----------------------------------------------------------------------------------
