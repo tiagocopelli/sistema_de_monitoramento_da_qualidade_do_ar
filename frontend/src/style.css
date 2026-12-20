@@ -1,0 +1,148 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  color: #b1c6d9;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  background: radial-gradient(ellipse at 15% 0, #12333e, transparent 52%);
+  min-height: 100vh;
+}
+main {
+  max-width: 1040px;
+  margin: auto;
+  padding: 32px 5%;
+}
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+form,
+section {
+  padding: clamp(16px, 3vw, 30px);
+  background: #101f31;
+  border: 1px solid #25384b;
+  border-radius: 18px;
+}
+form {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 18px;
+}
+h1,
+h2,
+strong {
+  color: #f4f8ff;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(24px, 4vw, 34px);
+}
+strong,
+h2 {
+  font-size: 20px;
+}
+b,
+.metrics h1 {
+  color: #53e5c5;
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+nav {
+  justify-content: flex-start;
+  margin: 28px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #284053;
+}
+button,
+input {
+  font: inherit;
+  font-size: 14px;
+  background: #182d42;
+  color: #ecf6ff;
+  border: 1px solid #354c61;
+  border-radius: 9px;
+  padding: 10px 14px;
+  max-width: 100%;
+}
+input {
+  background: #091422;
+  display: block;
+  margin-top: 4px;
+}
+label input {
+  width: 100%;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover {
+  border-color: #53e5c5;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.active {
+  background: #53e5c5;
+  color: #09282d;
+}
+[role="alert"] {
+  color: #ffac98;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 26px 0 16px;
+}
+.chart {
+  height: 270px;
+  margin-top: 20px;
+}
+.leaflet-container {
+  height: 52vh;
+  border-radius: 16px;
+}
+.scroll {
+  overflow: auto;
+  margin: 20px 0;
+}
+table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+td,
+th {
+  padding: 12px;
+  border-bottom: 1px solid #283c53;
+}
+@media (max-width: 600px) {
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .metrics section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  button {
+    padding: 9px;
+  }
+  nav {
+    gap: 4px;
+  }
+}

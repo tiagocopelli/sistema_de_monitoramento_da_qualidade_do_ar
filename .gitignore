@@ -1,18 +1,13 @@
-# Python
-venv/
-__pycache__/
-*.pyc
 .env
-
-# Node
-node_modules/
-build/
-
-# VSCode
-.vscode/
-
-# Logs
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
 *.log
-.env
-__pycache__/
-*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
