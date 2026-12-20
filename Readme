@@ -1,13 +1,14 @@
 # 🌫️ Sistema de Monitoramento da Qualidade do Ar com IoT
 
-Monitoramento de qualidade do ar utilizando sensores conectados a uma Raspberry Pi Pico W, backend em FastAPI e dashboard em React com gráficos em tempo real e mapa interativo.
+Monitoramento de qualidade do ar utilizando sensores conectados a uma Raspberry Pi Pico W, 
+backend em FastAPI e dashboard em React com gráficos em tempo real e mapa interativo.
 
 -----------------------------------------------------------------------------------
 
 # 📌 Visão Geral
 
-O sistema coleta dados ambientais de sensores (temperatura, umidade e qualidade do ar) conectados a nodes IoT com Raspberry Pi Pico W e envia esses dados para um servidor na nuvem.
-
+O sistema coleta dados ambientais de sensores (temperatura, umidade e qualidade do ar) 
+conectados a nodes IoT com Raspberry Pi Pico W e envia esses dados para um servidor na nuvem.
 O servidor armazena os dados em um banco PostgreSQL e disponibiliza uma API REST com autenticação JWT.
 
 O frontend React mostra:
